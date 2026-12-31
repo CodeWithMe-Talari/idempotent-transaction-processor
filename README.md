@@ -274,11 +274,81 @@ Triggers the transaction processor to process eligible transactions.
 http
 GET /api/processing/summary
 
-
 Returns transaction counts grouped by processing status.
+
+
 ## 8. Sample Input
 
+The application supports JSON-based transaction imports.
+
+Sample file location:
+
+`input/transactions.json`
+
+Example:
+
+```json
+[
+  {
+    "transactionId": "FILE-TXN-001",
+    "accountId": "ACC01",
+    "transactionType": "CREDIT",
+    "amount": 150.00,
+    "currency": "INR",
+    "sequenceNumber": 1,
+    "requestId": "FILE-REQ-001"
+  },
+  {
+    "transactionId": "FILE-TXN-002",
+    "accountId": "ACC01",
+    "transactionType": "DEBIT",
+    "amount": 50.00,
+    "currency": "INR",
+    "sequenceNumber": 2,
+    "requestId": "FILE-REQ-002"
+  }
+]
+```
+
+The sample account must be initialized before processing these transactions.
+
+Expected result after successful processing:
+
+- Initial balance: INR 1000.00
+- Credit: INR 150.00
+- Debit: INR 50.00
+- Final balance: INR 1100.00
+- Next expected sequence: 3
+
+The actual result depends on the existing account state and transaction history.
+
 ## 9. Testing
+
+The project includes unit and integration tests covering the major transaction processing scenarios.
+
+Run all tests:
+
+```bash
+mvn test
+```
+
+### Test Coverage
+
+- Successful transaction submission.
+- Duplicate transaction detection.
+- Input validation.
+- Successful credit processing.
+- Debit rejection due to insufficient balance.
+- Future sequence handling.
+- Missing account handling.
+- Transient failure and retry handling.
+- Maximum retry attempts.
+- JSON file parsing.
+- Invalid JSON and missing input file handling.
+- Database rollback when ledger insertion fails.
+- Prevention of duplicate ledger entries.
+
+**Latest test execution:** 15 tests passed, 0 failures.
 
 ## 10. Design Decisions
 
