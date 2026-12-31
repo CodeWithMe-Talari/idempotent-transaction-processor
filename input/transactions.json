@@ -1,0 +1,20 @@
+[
+  {
+    "transactionId": "FILE-TXN-003",
+    "accountId": "ACC01",
+    "transactionType": "CREDIT",
+    "amount": 150.00,
+    "currency": "INR",
+    "sequenceNumber": 10,
+    "requestId": "FILE-REQ-003"
+  },
+  {
+    "transactionId": "FILE-TXN-004",
+    "accountId": "ACC01",
+    "transactionType": "DEBIT",
+    "amount": -50.00,
+    "currency": "INR",
+    "sequenceNumber": 11,
+    "requestId": "FILE-REQ-004"
+  }
+]
