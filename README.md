@@ -154,8 +154,128 @@ git --version
 
 ## 6. How to Run
 
+### 6.1 Clone the Repository
+
+
+git clone https://github.com/CodeWithMe-Talari/idempotent-transaction-processor.git
+
+cd idempotent-transaction-processor
+
+
+### 6.2 Build the Application
+
+mvn clean install
+
+### 6.3 Run Automated Tests
+
+mvn test
+
+### 6.4 Start the Application
+mvn spring-boot:run
+
+
+The application starts on:-
+http://localhost:8080
+
+### 6.5 H2 Database Console
+
+The H2 console is available at:
+
+http://localhost:8080/h2-console
+
+Connection details:
+
+| Property | Value |
+|---|---|
+| JDBC URL | jdbc:h2:file:./data/transactiondb |
+| Username | sa |
+| Password | Leave blank |
+| Driver | org.h2.Driver |
+
+The application uses a file-based H2 database to retain data across application restarts.
+
+
+
 ## 7. API Endpoints
 
+
+
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/transactions | Submit a transaction |
+| POST | /api/transactions/import | Import transactions from JSON file |
+| GET | /api/transactions | Retrieve all transactions |
+| POST | /api/transactions/process | Trigger transaction processing |
+| GET | /api/processing/summary | Retrieve processing summary |
+
+
+### Database Initialization
+
+Before submitting transactions for processing, ensure the
+corresponding account exists in the database.
+
+A sample account initialization script is available at:
+
+scripts/initial_accounts.sql
+
+Execute this script using the H2 database console before
+running the transaction processing workflow.
+
+The script creates ACC01 with an initial balance of INR 1000
+and an expected sequence number of 1, if the account does not
+already exist.
+
+### Example: Submit a Transaction
+
+
+**Request**
+
+http
+POST /api/transactions
+Content-Type: application/json
+
+
+json
+{
+  "transactionId": "TXN-1001",
+  "accountId": "ACC01",
+  "transactionType": "CREDIT",
+  "amount": 500.00,
+  "currency": "INR",
+  "sequenceNumber": 1,
+  "requestId": "REQ-1001"
+}
+
+
+**Expected response:** HTTP 202 Accepted.
+
+### Example: Import Transactions
+
+http
+POST /api/transactions/import
+
+
+The application reads transaction records from:
+
+input/transactions.json
+
+The response includes imported count, rejected count, and validation or processing errors.
+
+### Example: Trigger Processing
+
+http
+POST /api/transactions/process
+
+Triggers the transaction processor to process eligible transactions.
+
+### Example: Processing Summary
+
+http
+GET /api/processing/summary
+
+
+Returns transaction counts grouped by processing status.
 ## 8. Sample Input
 
 ## 9. Testing
