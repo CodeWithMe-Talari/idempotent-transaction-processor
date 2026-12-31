@@ -38,6 +38,66 @@ Each successful transaction updates the account balance and creates a correspond
 
 ## 3. Architecture
 
+The application follows a layered architecture with clear separation between input ingestion, transaction processing, business execution, and persistence.
+
+### High-Level Processing Flow
+
+```text
+              REST API
+                 |
+                 v
+         Transaction Controller
+                 |
+                 v
+         Transaction Service
+                 |
+                 v
+          Transaction Database
+                 |
+                 v
+         Transaction Processor
+                 |
+                 v
+       Transaction Execution Service
+                 |
+          +------+------+
+          |             |
+          v             v
+    Account Update   Ledger Entry
+          |             |
+          +------+------+
+                 |
+                 v
+          Database Commit
+```
+
+### Input Sources
+
+The application supports two transaction input mechanisms:
+
+1. **REST API:** Accepts transaction requests through HTTP endpoints.
+2. **JSON File Adapter:** Reads transaction requests from a JSON file.
+
+Both input mechanisms use the `TransactionInputSource` abstraction where applicable, allowing input sources to be extended without changing the core transaction execution logic.
+
+### Transaction Processing Flow
+
+1. Validate incoming transaction data.
+2. Persist valid transactions with `RECEIVED` status.
+3. Identify transactions eligible for processing.
+4. Sort eligible transactions by sequence number.
+5. Verify the expected sequence for the account.
+6. Apply the transaction to the account balance.
+7. Create a corresponding ledger entry.
+8. Increment the account's expected sequence number.
+9. Mark the transaction as `PROCESSED`.
+
+Account updates, ledger creation, and transaction status updates are performed within a database transaction to maintain consistency.
+
+### Failure Handling
+
+Transient processing failures are tracked using retry counts. Transactions are moved to `RETRY_PENDING` until the configured maximum number of attempts is reached. Transactions exceeding the retry limit are marked `FAILED`.
+
 ## 4. Features
 
 ## 5. Prerequisites
