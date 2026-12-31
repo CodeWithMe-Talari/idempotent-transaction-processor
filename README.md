@@ -274,12 +274,135 @@ Triggers the transaction processor to process eligible transactions.
 http
 GET /api/processing/summary
 
-
 Returns transaction counts grouped by processing status.
+
+
 ## 8. Sample Input
+
+The application supports JSON-based transaction imports.
+
+Sample file location:
+
+`input/transactions.json`
+
+Example:
+
+```json
+[
+  {
+    "transactionId": "FILE-TXN-001",
+    "accountId": "ACC01",
+    "transactionType": "CREDIT",
+    "amount": 150.00,
+    "currency": "INR",
+    "sequenceNumber": 1,
+    "requestId": "FILE-REQ-001"
+  },
+  {
+    "transactionId": "FILE-TXN-002",
+    "accountId": "ACC01",
+    "transactionType": "DEBIT",
+    "amount": 50.00,
+    "currency": "INR",
+    "sequenceNumber": 2,
+    "requestId": "FILE-REQ-002"
+  }
+]
+```
+
+The sample account must be initialized before processing these transactions.
+
+Expected result after successful processing:
+
+- Initial balance: INR 1000.00
+- Credit: INR 150.00
+- Debit: INR 50.00
+- Final balance: INR 1100.00
+- Next expected sequence: 3
+
+The actual result depends on the existing account state and transaction history.
 
 ## 9. Testing
 
+The project includes unit and integration tests covering the major transaction processing scenarios.
+
+Run all tests:
+
+```bash
+mvn test
+```
+
+### Test Coverage
+
+- Successful transaction submission.
+- Duplicate transaction detection.
+- Input validation.
+- Successful credit processing.
+- Debit rejection due to insufficient balance.
+- Future sequence handling.
+- Missing account handling.
+- Transient failure and retry handling.
+- Maximum retry attempts.
+- JSON file parsing.
+- Invalid JSON and missing input file handling.
+- Database rollback when ledger insertion fails.
+- Prevention of duplicate ledger entries.
+
+**Latest test execution:** 15 tests passed, 0 failures.
+
 ## 10. Design Decisions
 
+### 10.1 Database-Level Duplicate Protection
+
+Java-level duplicate detection provides an early check, while database unique constraints provide an additional safeguard against duplicate transaction IDs.
+
+### 10.2 Sequence-Based Ordering
+
+Each account maintains a `nextExpectedSequence` value.
+
+- Matching sequence: process the transaction.
+- Future sequence: mark it as `PENDING`.
+- Earlier sequence: reject it as stale.
+
+This ensures transactions are applied in the expected order for each account.
+
+### 10.3 Atomic Transaction Processing
+
+Account balance updates, ledger insertion, and transaction status updates are performed within a single database transaction.
+
+If any operation fails, the database transaction is rolled back.
+
+### 10.4 Retry Strategy
+
+Transient processing failures are tracked using a retry counter.
+
+The application allows a maximum of three processing attempts before marking a transaction as `FAILED`.
+
+### 10.5 Input Source Abstraction
+
+The `TransactionInputSource` interface separates input acquisition from transaction processing.
+
+This allows additional input adapters to be introduced without coupling the core business logic to a specific input mechanism.
+
+### 10.6 Optimistic Locking
+
+The account entity uses JPA optimistic locking through the `@Version` annotation to help detect concurrent updates.
+
+
 ## 11. Production Considerations
+
+The current implementation demonstrates the core transaction processing concepts using a local H2 database and manually triggered processing.
+
+For production deployment, the following enhancements should be considered:
+
+- **Messaging infrastructure:** Integrate Kafka or RabbitMQ for durable asynchronous transaction ingestion.
+- **Concurrency control:** Implement robust concurrent processing with optimistic locking conflict handling or appropriate database locking.
+- **Retry scheduling:** Introduce exponential backoff and configurable retry intervals.
+- **Dead Letter Queue:** Route transactions exceeding retry limits to a dedicated failure queue.
+- **Persistent recovery:** Recover pending and retryable transactions after application restarts.
+- **Observability:** Integrate structured logging, metrics, distributed tracing, and monitoring dashboards.
+- **Security:** Add authentication, authorization, secure configuration, and sensitive-data protection.
+- **Database scalability:** Use a production-grade relational database such as PostgreSQL or MySQL.
+- **Idempotency improvements:** Separate incoming request deduplication from canonical business transaction records and handle concurrent duplicate submissions safely.
+
+These enhancements would improve reliability, scalability, and operational readiness in a distributed production environment.
