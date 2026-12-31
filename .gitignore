@@ -35,6 +35,7 @@ build/
 # Maven
 target/
 *.class
+data/
 
 # IntelliJ IDEA
 .idea/
@@ -51,6 +52,8 @@ target/
 # OS files
 .DS_Store
 Thumbs.db
+*.mv.db
+*.trace.db
 
 # Environment and secrets
 .env
