@@ -42,7 +42,6 @@ The application follows a layered architecture with clear separation between inp
 
 ### High-Level Processing Flow
 
-```text
               REST API
                  |
                  v
@@ -68,8 +67,8 @@ The application follows a layered architecture with clear separation between inp
           +------+------+
                  |
                  v
-          Database Commit
-```
+          Database Committ
+          
 
 ### Input Sources
 
@@ -100,7 +99,58 @@ Transient processing failures are tracked using retry counts. Transactions are m
 
 ## 4. Features
 
+### 4.1 Transaction Ingestion
+- Accept transactions through REST APIs.
+- Import multiple transactions from a JSON file.
+- Validate mandatory fields, transaction types, amounts, currencies, and sequence numbers.
+- Reject invalid records without stopping the entire file import.
+
+### 4.2 Idempotency and Duplicate Detection
+- Detect duplicate business transaction IDs.
+- Prevent duplicate transaction submissions from being persisted.
+- Enforce database-level uniqueness as an additional safeguard.
+- Enforce unique ledger entries per business transaction.
+
+### 4.3 Sequence-Based Ordering
+- Maintain an expected sequence number for each account.
+- Process transactions in sequence order.
+- Keep future-sequence transactions in `PENDING` status until missing transactions arrive.
+- Reject stale sequence numbers.
+
+### 4.4 Retry and Failure Handling
+- Track transient processing failures.
+- Maintain retry counts.
+- Retry eligible transactions.
+- Mark transactions as `FAILED` after the maximum of three attempts.
+
+### 4.5 Transaction Consistency
+- Use database transactions for atomic account balance updates and ledger creation.
+- Roll back changes when ledger persistence fails.
+- Use optimistic locking on account records.
+
+### 4.6 Processing Summary
+- Track transaction counts by processing status.
+- Expose a summary API for monitoring processing results.
+
+### 4.7 Automated Testing
+- Unit tests for transaction ingestion, processing, ordering, and retry handling.
+- Integration tests for transaction rollback and duplicate ledger prevention.
+
+
 ## 5. Prerequisites
+
+Ensure the following tools are installed:
+- Java Development Kit (JDK) 21
+- Apache Maven
+- Git
+
+The application uses an H2 file-based database, so no separate database installation is required.
+
+Verify installations:
+java -version
+mvn -version
+git --version
+
 
 ## 6. How to Run
 
